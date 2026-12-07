@@ -51,6 +51,7 @@ Panel {
   property string mainView: "phone"        // "phone" | "inbox"
   readonly property var mirror: status && status.mirror ? status.mirror : null
   readonly property bool mirrorOn: !!(mirror && mirror.enabled)
+  readonly property var excludedApps: mirror && mirror.excludedApps ? mirror.excludedApps : []
   readonly property var inbox: mirror && mirror.notifications ? mirror.notifications : []
   readonly property var media: mirror && mirror.media ? mirror.media : null
   readonly property bool hasMedia: !!(media && media.available && (media.title || media.artist))
@@ -808,6 +809,49 @@ Panel {
             }
           }
 
+          Text {
+            visible: root.mirrorOn && root.excludedApps.length > 0
+            text: "Excluded apps"
+            color: root.dim
+            font.family: root.fontFamily
+            font.pixelSize: Style.font.bodySmall
+          }
+
+          ListView {
+            id: exclusionsList
+            visible: root.mirrorOn && root.excludedApps.length > 0
+            width: parent.width
+            height: Math.min(contentHeight, Style.space(120))
+            clip: true
+            boundsBehavior: Flickable.StopAtBounds
+            model: root.excludedApps
+
+            delegate: RowLayout {
+              required property string modelData
+              width: exclusionsList.width
+
+              Text {
+                Layout.fillWidth: true
+                textFormat: Text.PlainText
+                text: parent.modelData
+                color: root.foreground
+                font.family: root.fontFamily
+                font.pixelSize: Style.font.bodySmall
+                elide: Text.ElideMiddle
+              }
+
+              Button {
+                text: "Restore"
+                tooltipText: "Show notifications from this app again"
+                foreground: root.foreground
+                fontFamily: root.fontFamily
+                fontSize: Style.font.bodySmall
+                bordered: true
+                onClicked: root.run(["mirror", "include", parent.modelData])
+              }
+            }
+          }
+
           Row {
             visible: root.mirrorOn
             width: parent.width
@@ -1168,7 +1212,7 @@ Panel {
       anchors.right: parent.right
       anchors.top: parent.top
       anchors.margins: Style.space(6)
-      anchors.rightMargin: note.entry.canDismiss ? dismissButton.width + Style.space(8) : Style.space(6)
+      anchors.rightMargin: noteActions.width + Style.space(6)
       spacing: Style.space(1)
 
       Text {
@@ -1207,17 +1251,29 @@ Panel {
       }
     }
 
-    PanelActionButton {
-      id: dismissButton
-      visible: note.entry.canDismiss === true
+    Row {
+      id: noteActions
       anchors.right: parent.right
       anchors.rightMargin: Style.space(2)
       anchors.verticalCenter: parent.verticalCenter
-      iconText: "󰅖"
-      tooltipText: "Clear on the iPhone"
-      foreground: root.foreground
-      fontFamily: root.fontFamily
-      onClicked: root.run(["mirror", "dismiss", String(note.entry.uid)])
+
+      PanelActionButton {
+        visible: !!note.entry.appId
+        iconText: "󰂛"
+        tooltipText: "Exclude this app on this PC"
+        foreground: root.foreground
+        fontFamily: root.fontFamily
+        onClicked: root.run(["mirror", "exclude", note.entry.appId])
+      }
+
+      PanelActionButton {
+        visible: note.entry.canDismiss === true
+        iconText: "󰅖"
+        tooltipText: "Clear on the iPhone"
+        foreground: root.foreground
+        fontFamily: root.fontFamily
+        onClicked: root.run(["mirror", "dismiss", String(note.entry.uid)])
+      }
     }
   }
 

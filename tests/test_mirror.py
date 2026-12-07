@@ -238,6 +238,28 @@ class MirrorTests(unittest.TestCase):
         self.assertTrue(self.wait(lambda: len(self.mirror.store.items) == 2))
         self.assertEqual(self.toaster.shown, [2])
 
+    def test_app_exclusions_hide_existing_and_future_notifications(self):
+        self.ready()
+        self.phone.add(1)
+        self.assertTrue(self.wait(lambda: self.toaster.shown == [1]))
+
+        self.config["mirrorExcludedApps"] = ["com.apple.MobileSMS"]
+        self.mirror.refresh()
+        self.assertEqual(self.mirror.snapshot()["notifications"], [])
+        self.assertEqual(self.toaster.closed, [1])
+        self.assertEqual(self.phone.dismissed, [])
+
+        self.phone.add(2)
+        self.phone.add(3, app="net.whatsapp.WhatsApp")
+        self.assertTrue(self.wait(lambda: 3 in self.mirror.store.items))
+        self.assertEqual(list(self.mirror.store.items), [3])
+        self.assertEqual(self.toaster.shown, [1, 3])
+
+        self.config["mirrorExcludedApps"] = []
+        self.mirror.refresh()
+        self.phone.add(4)
+        self.assertTrue(self.wait(lambda: self.toaster.shown == [1, 3, 4]))
+
     def test_stays_off_until_enabled_and_turns_off_again(self):
         self.config = {}
         self.mirror.phone_connected("AA:BB:CC:DD:EE:FF")

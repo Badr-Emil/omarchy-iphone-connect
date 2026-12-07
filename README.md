@@ -76,6 +76,7 @@ iphone-connect history [sync|seen] [--json]
 iphone-connect noise on|off | ringtone on|off [--file FILE] | notifications on|off
 iphone-connect mirror [on|off|list|dismiss UID|dismiss all]     # iPhone notifications
 iphone-connect mirror mute|unmute APP_ID | mirror popups on|off
+iphone-connect mirror exclude|include APP_ID
 iphone-connect media play|pause|toggle|next|previous
 iphone-connect diagnostics            # numbers and addresses masked by default
 ```
@@ -90,6 +91,7 @@ iphone-connect diagnostics            # numbers and addresses masked by default
 | `ringtone` / `ringtoneFile` | `true` / freedesktop *phone-incoming-call* | ring on the PC for incoming calls |
 | `notifications` | `true` | desktop notification for incoming calls (click = answer) |
 | `mirror` | `false` | show the iPhone's notifications on this PC |
+| `mirrorExcludedApps` | `[]` | app IDs hidden from the panel and desktop pop-ups |
 | `mirrorToasts` | `true` | pop-ups for mirrored notifications (the panel lists them either way) |
 | `mirrorMutedApps` | `[]` | app ids that are listed but never pop up |
 
@@ -103,6 +105,11 @@ hide the icon while no iPhone is connected.
 Open the **Notifications** tab in the panel and press *Show iPhone
 notifications*, or run `iphone-connect mirror on`. Nothing is read from the
 phone before that.
+
+Use the crossed-out bell beside a notification to exclude its app from the
+panel and desktop pop-ups. Press **Restore** under **Excluded apps** to
+resume receiving new notifications. Excluding an app leaves its notifications
+on the iPhone.
 
 How it works: the iPhone offers Apple's Notification Center Service (ANCS) and
 Media Service (AMS) on the Bluetooth link that hands-free calling already

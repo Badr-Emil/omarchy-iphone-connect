@@ -3,6 +3,7 @@
 import argparse
 import json
 import os
+import re
 import signal
 import subprocess
 import sys
@@ -74,7 +75,9 @@ def collect_status(mask_numbers=False):
 
     # Notifications and media are held by the background service; this is its last report.
     mirror = notifications.read_state()
-    mirror["enabled"] = notifications.mirror_enabled(audio.load_config())
+    config = audio.load_config()
+    mirror["enabled"] = notifications.mirror_enabled(config)
+    mirror["excludedApps"] = config.get("mirrorExcludedApps", [])
     if not mirror["enabled"] or not (status["phone"] and status["phone"]["connected"]):
         mirror.update(notifications=[], media=dict(notifications.EMPTY_MEDIA), detail="")
         mirror["state"] = "waiting" if mirror["enabled"] else "off"
@@ -383,6 +386,15 @@ def cmd_mirror(args):
         audio.save_config(config)
         print(f"{args.target}: {'listed without a pop-up' if action == 'mute' else 'pops up again'}")
         return
+    if action in ("exclude", "include"):
+        if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{0,254}", args.target or ""):
+            raise UserError(f"usage: iphone-connect mirror {action} <app id>")
+        excluded = [app for app in config.get("mirrorExcludedApps", []) if app != args.target]
+        if action == "exclude":
+            excluded.append(args.target)
+        config["mirrorExcludedApps"] = excluded
+        audio.save_config(config)
+        return
     if action == "popups":
         if args.target not in ("on", "off"):
             raise UserError("usage: iphone-connect mirror popups on|off")
@@ -420,6 +432,9 @@ def cmd_mirror(args):
     status["count"] = len(status["notifications"])
     print(f"iPhone notifications: {mirror_summary(status)}")
     print(f"Pop-ups: {'on' if config.get('mirrorToasts', True) is not False else 'off'}")
+    excluded = config.get("mirrorExcludedApps", [])
+    if excluded:
+        print("Excluded apps: " + ", ".join(excluded))
     muted = config.get("mirrorMutedApps", [])
     if muted:
         print("Without pop-up: " + ", ".join(muted))
@@ -688,8 +703,8 @@ def build_parser():
 
     p = sub.add_parser("mirror", help="show the iPhone's notifications on this PC (off until you turn it on)")
     p.add_argument("action", nargs="?", default="status",
-                   choices=["status", "on", "off", "list", "dismiss", "mute", "unmute", "popups"])
-    p.add_argument("target", nargs="?", help="uid or 'all' for dismiss, app id for mute/unmute, on|off for popups")
+                   choices=["status", "on", "off", "list", "dismiss", "mute", "unmute", "exclude", "include", "popups"])
+    p.add_argument("target", nargs="?", help="uid or 'all' for dismiss, app id for mute/unmute or exclude/include, on|off for popups")
     p.add_argument("--json", action="store_true")
     p.set_defaults(func=cmd_mirror)
 
