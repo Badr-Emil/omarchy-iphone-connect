@@ -82,6 +82,7 @@ class Mirror:
         self.config_loader = config_loader
         self.state_path = state_path
         self.config = config_loader()
+        self.excluded_apps = set(self.config.get("mirrorExcludedApps", []))
         self.store = notifications.Store()
         self.address = None
         self.sock = None
@@ -109,6 +110,10 @@ class Mirror:
     def refresh(self):
         """Apply the configuration: called at start and whenever it changes."""
         self.config = self.config_loader()
+        self.excluded_apps = set(self.config.get("mirrorExcludedApps", []))
+        for uid, notification in list(self.store.items.items()):
+            if notification["appId"] in self.excluded_apps:
+                self._removed(uid)
         if not self.enabled:
             self._close()
             self._cancel_retry()
@@ -268,6 +273,9 @@ class Mirror:
         self._set_state(state, detail)
 
     def _notification(self, notification):
+        if notification["appId"] in self.excluded_apps:
+            self._removed(notification["uid"])
+            return
         self.store.apply(notification)
         if notifications.should_toast(notification, self.config):
             self.toaster.show(notification)
